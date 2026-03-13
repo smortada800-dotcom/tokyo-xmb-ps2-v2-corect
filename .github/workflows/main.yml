@@ -1,0 +1,34 @@
+name: Build PS2 ELF
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install deps
+        run: sudo apt-get update && sudo apt-get install -y build-essential make cmake git wget texinfo bison flex patch libgmp-dev libmpfr-dev libmpc-dev gettext libelf-dev zlib1g-dev
+      - name: Build ps2dev
+        run: |
+          git clone --depth 1 https://github.com/ps2dev/ps2dev.git /tmp/ps2dev-src
+          sudo mkdir -p /usr/local/ps2dev && sudo chmod 777 /usr/local/ps2dev
+          export PS2DEV=/usr/local/ps2dev PS2SDK=/usr/local/ps2dev/ps2sdk
+          export PATH=$PATH:$PS2DEV/bin
+          cd /tmp/ps2dev-src && ./build-all.sh
+      - name: Build gsKit
+        run: |
+          export PS2DEV=/usr/local/ps2dev PS2SDK=/usr/local/ps2dev/ps2sdk
+          export PATH=$PATH:$PS2DEV/bin
+          git clone --depth 1 https://github.com/ps2dev/gsKit.git /tmp/gsKit
+          cd /tmp/gsKit && make install PREFIX=$PS2DEV
+      - name: Build ELF
+        run: |
+          export PS2DEV=/usr/local/ps2dev PS2SDK=/usr/local/ps2dev/ps2sdk
+          export PATH=$PATH:$PS2DEV/bin
+          make
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tokyo_xmb_elf
+          path: "*.elf"
